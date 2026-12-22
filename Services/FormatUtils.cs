@@ -11,6 +11,14 @@ public static class FormatUtils
         return $"{mins}:{remSecs:00.000}";
     }
 
+    /// <summary>"Max Verstappen" becomes "Verstappen"; falls back to the three-letter code.</summary>
+    public static string Surname(string? fullName, string acronym)
+    {
+        if (string.IsNullOrWhiteSpace(fullName)) return acronym;
+        var parts = fullName.Trim().Split(' ', 2);
+        return parts.Length == 2 ? parts[1] : parts[0];
+    }
+
     public static string FormatGap(int position, string? rawGap)
     {
         if (position == 1) return "LEADER";

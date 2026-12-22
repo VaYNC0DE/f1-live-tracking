@@ -45,4 +45,29 @@ public static class TeamColors
 
         return "#808080";
     }
+
+    /// <summary>Black or white, whichever is easier to read on the given team colour.</summary>
+    public static string InkOn(string hex)
+    {
+        const string dark = "#10131A";
+        const string light = "#FFFFFF";
+        if (hex.Length != 7 || !int.TryParse(hex.AsSpan(1), System.Globalization.NumberStyles.HexNumber, null, out var rgb))
+        {
+            return light;
+        }
+
+        static double Linear(int channel)
+        {
+            var c = channel / 255.0;
+            return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+
+        var luminance = 0.2126 * Linear((rgb >> 16) & 255) + 0.7152 * Linear((rgb >> 8) & 255) + 0.0722 * Linear(rgb & 255);
+        var contrastWithLight = 1.05 / (luminance + 0.05);
+        var contrastWithDark = (luminance + 0.05) / 0.0565;
+        return contrastWithLight >= contrastWithDark ? light : dark;
+    }
+
+    /// <summary>Inline custom properties that paint an element in a team's colour.</summary>
+    public static string Style(string hex) => $"--team: {hex}; --team-ink: {InkOn(hex)};";
 }
