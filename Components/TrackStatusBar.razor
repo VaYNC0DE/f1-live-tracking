@@ -58,6 +58,7 @@
 
         return State.RaceControlStatus.Type switch
         {
+            "CHEQUERED" => ("finished", "Chequered flag", "Order as timed on track"),
             "RED" => ("red", "Red flag", "Session suspended"),
             "SAFETY CAR" => ("yellow", "Safety car", "No overtaking"),
             "VIRTUAL SAFETY CAR" => ("yellow", "Virtual safety car", "Drivers must hold a set pace"),
