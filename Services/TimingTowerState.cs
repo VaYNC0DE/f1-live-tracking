@@ -380,6 +380,11 @@ public class TimingTowerState
             var raw = (msg.Message ?? "").ToUpperInvariant();
             var flag = (msg.Flag ?? "").ToUpperInvariant();
 
+            // Checked before red: "CHEQUERED FLAG" contains the text "RED FLAG".
+            if (flag == "CHEQUERED" || raw.Contains("CHEQUERED FLAG"))
+            {
+                return new("CHEQUERED", "CHEQUERED FLAG", msg.Message ?? "Chequered Flag", msg.Sector, msg.Date);
+            }
             if (flag == "RED" || raw.Contains("RED FLAG") || raw.Contains("SESSION SUSPENDED"))
             {
                 return new("RED", "SESSION SUSPENDED", msg.Message ?? "Session Suspended", msg.Sector, msg.Date);
