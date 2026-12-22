@@ -31,7 +31,7 @@
     --fastest: #cf94ff;
     --best: #5fdc93;
     --close: #6fd3f5;
-    --brake: #ff6b61;
+    --high: #ff6b61;
     --mid: #ffc93d;
     --tyre-soft: #ff5a52;
     --tyre-medium: #ffd02e;
@@ -51,7 +51,7 @@
     --fastest: #8321c9;
     --best: #0b7843;
     --close: #06708f;
-    --brake: #cf2219;
+    --high: #cf2219;
     --mid: #e0a100;
     --tyre-soft: #d3231a;
     --tyre-medium: #c48a00;
@@ -320,13 +320,8 @@ option { background: var(--surface); color: var(--text); }
 .rev-lights i { flex: 1; height: 0.875rem; border-radius: 2px; background: var(--raised); }
 .rev-lights .on { background: var(--best); }
 .rev-lights .mid { background: var(--mid); }
-.rev-lights .high { background: var(--brake); }
+.rev-lights .high { background: var(--high); }
 
-.pedal { display: grid; grid-template-columns: 4.25rem 1fr 3rem; align-items: center; gap: 0.75rem; }
-.pedal .num { text-align: right; font-weight: 600; }
-.pedal-track { height: 0.625rem; border-radius: 5px; background: var(--raised); overflow: hidden; }
-.pedal-track div { height: 100%; background: var(--best); transition: width 0.25s ease-out; }
-.pedal-brake .pedal-track div { background: var(--brake); }
 .car-foot { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.875rem; }
 
 /* Pit stops */
@@ -387,8 +382,4 @@ option { background: var(--surface); color: var(--text); }
 @media (max-width: 22.4rem) {
     .tyre-age { display: none; }
     .tower th:not(.col-pos), .tower td:not(.col-pos) { padding-inline: 0.25rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .pedal-track div { transition: none; }
 }
