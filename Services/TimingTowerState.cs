@@ -46,6 +46,9 @@ public class TimingTowerState
     public async Task ChangeYearAsync(int year)
     {
         SelectedYear = year;
+        SelectedSessionKey = null;
+        CurrentSession = null;
+        ErrorMessage = null;
         IsLoading = true;
         Drivers = new();
         CockpitTelemetry = null;
@@ -56,7 +59,11 @@ public class TimingTowerState
         NotifyStateChanged();
 
         AvailableSessions = await _client.GetSessionsByYearAsync(year);
-        var initial = AvailableSessions.FirstOrDefault(s => s.SessionName.Contains("Race", StringComparison.OrdinalIgnoreCase))
+
+        // Sessions are newest first: open the latest race that has started, or the first race of a season yet to begin.
+        var races = AvailableSessions.Where(s => s.SessionName.Contains("Race", StringComparison.OrdinalIgnoreCase)).ToList();
+        var initial = races.FirstOrDefault(s => s.DateStart.ToUniversalTime() <= DateTime.UtcNow)
+                      ?? races.LastOrDefault()
                       ?? AvailableSessions.FirstOrDefault();
 
         if (initial != null)
@@ -65,6 +72,7 @@ public class TimingTowerState
         }
         else
         {
+            ErrorMessage = $"The {year} calendar is not available right now. Try again in a minute.";
             IsLoading = false;
             NotifyStateChanged();
         }
@@ -113,16 +121,30 @@ public class TimingTowerState
     {
         if (!SelectedSessionKey.HasValue) return;
 
+        // Nothing is published this far ahead, so don't spend the API rate limit on it.
+        if (CurrentSession != null && DateTime.UtcNow < CurrentSession.DateStart.ToUniversalTime().AddHours(-1))
+        {
+            if (isInitial)
+            {
+                RaceControlStatus = ComputeRaceControl(new());
+                CurrentTrackState = ComputeTrackState(new(), RaceControlStatus);
+                ErrorMessage = null;
+                IsLoading = false;
+                NotifyStateChanged();
+            }
+            return;
+        }
+
         if (isInitial)
         {
             IsLoading = true;
             NotifyStateChanged();
         }
 
+        var key = SelectedSessionKey.Value;
+
         try
         {
-            var key = SelectedSessionKey.Value;
-
             // Sequential fetch with staggered delay
             var rawDrivers = await _client.GetDriversAsync(key);
             await Task.Delay(150);
@@ -137,6 +159,9 @@ public class TimingTowerState
             var rawPits = await _client.GetPitStopsAsync(key);
             await Task.Delay(150);
             var rawWeather = await _client.GetWeatherAsync(key);
+
+            // The user picked another session while this one was loading.
+            if (SelectedSessionKey != key) return;
 
             // Compute Race Control & Flags
             RaceControlStatus = ComputeRaceControl(rawRaceControl);
@@ -160,12 +185,15 @@ public class TimingTowerState
         }
         catch (Exception ex)
         {
-            ErrorMessage = ex.Message;
+            if (SelectedSessionKey == key) ErrorMessage = ex.Message;
         }
         finally
         {
-            IsLoading = false;
-            NotifyStateChanged();
+            if (SelectedSessionKey == key)
+            {
+                IsLoading = false;
+                NotifyStateChanged();
+            }
         }
     }
 

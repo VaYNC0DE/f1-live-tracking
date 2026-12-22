@@ -52,7 +52,7 @@
     private (string Kind, string Title, string Detail) Status()
     {
         var session = State.CurrentSession;
-        if (session == null) return ("neutral", "Loading session", "");
+        if (session == null) return ("neutral", State.IsLoading ? "Loading session" : "No session", "");
         if (State.IsFinished) return ("finished", "Session finished", "Order as timed on track");
         if (!State.IsLive) return ("neutral", "Not started", $"Starts {session.DateStart.ToUniversalTime():HH:mm} UTC");
 

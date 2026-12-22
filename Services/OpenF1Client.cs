@@ -160,6 +160,12 @@ public class OpenF1Client
             };
         }
 
+        // Session keys for later seasons can still change, so show no calendar rather than a wrong one.
+        if (year > 2026)
+        {
+            return new List<Session>();
+        }
+
         return new List<Session>
         {
             new(9158, "Race", DateTime.Parse("2023-09-17T12:00:00Z"), DateTime.Parse("2023-09-17T14:00:00Z"), "+08:00", "Race", 1219, "Marina Bay", "Singapore", 61, "Marina Bay", year)
