@@ -9,7 +9,7 @@ Powered by the [OpenF1 API](https://openf1.org).
 ## 🏎️ Features
 - **Timing Tower**: Real-time position tracking, live intervals, gaps, tyre compound ages (`S`, `M`, `H`, `I`, `W`), pit counts, and DRS detection zone indicators (`< 1.0s`).
 - **Fastest Lap Recognition**: Automatic purple session-best lap highlighting (`FL`).
-- **Cockpit & DRS Wing Flap Telemetry**: Single-car focused high-frequency telemetry with physical DRS flap status (`OPEN` vs `CLOSED`), speed, gear, 15-LED RPM rev lights, and throttle/brake pedal readouts.
+- **Cockpit & DRS Wing Flap Telemetry**: Single-car focused high-frequency telemetry with physical DRS flap status (`OPEN` vs `CLOSED`), speed, gear, and 15-LED RPM rev lights.
 - **Fastest Pit Stop Hero & Leaderboard**: DHL stationary box duration ranking and pit lane transit telemetry.
 - **Track State & Safety Car Tracker**: Real-time meteorological readings, live track condition (`DRY`/`WET`), Safety Car (`SC`), Virtual Safety Car (`VSC`), and Red Flag session suspended status banners.
 - **Theme Toggle**: Sleek Light and Dark broadcast aesthetic.

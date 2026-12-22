@@ -26,8 +26,6 @@
         {
             const int maxRpm = 12500;
             var lights = Math.Clamp((int)Math.Round((double)telem.Rpm / maxRpm * 15), 0, 15);
-            var throttle = Math.Clamp(telem.Throttle, 0, 100);
-            var brake = Math.Clamp(telem.Brake, 0, 100);
 
             <div class="car-data">
                 <div class="readouts">
@@ -43,17 +41,6 @@
                         }
                     </div>
                     <span class="num">@telem.Rpm.ToString("N0") rpm</span>
-                </div>
-
-                <div class="pedal pedal-throttle">
-                    <span>Throttle</span>
-                    <div class="pedal-track"><div style="width: @(throttle)%"></div></div>
-                    <span class="num">@throttle%</span>
-                </div>
-                <div class="pedal pedal-brake">
-                    <span>Brake</span>
-                    <div class="pedal-track"><div style="width: @(brake)%"></div></div>
-                    <span class="num">@brake%</span>
                 </div>
 
                 <p class="car-foot">
