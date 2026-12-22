@@ -19,5 +19,6 @@ Powered by the [OpenF1 API](https://openf1.org).
 ## 🛠️ Tech Stack
 - **C# / .NET 10**
 - **Blazor WebAssembly Standalone** (runs 100% in the client browser)
-- **Tailwind CSS** (via broadcast theme engine)
+- **Plain CSS** (`wwwroot/css/app.css`), no CSS framework or build step
+- **Saira** typeface, self-hosted (SIL Open Font License)
 - **OpenF1 REST API**

@@ -3,118 +3,100 @@
 @inject ThemeState Theme
 @implements IDisposable
 
-<header class="w-full bg-white/95 dark:bg-zinc-950 border-b border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-xl backdrop-blur-md sticky top-0 z-50 transition-colors duration-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <!-- Left section: F1 Brand pill, Session Title & Circuit -->
-            <div class="flex items-center space-x-3.5">
-                <div class="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center font-black text-white text-base tracking-tighter shadow-[0_0_15px_rgba(220,38,38,0.4)] flex-shrink-0">
-                    F1
-                </div>
+@{
+    var session = State.CurrentSession;
+    var leader = State.Drivers.FirstOrDefault();
+    var fastest = State.Drivers.FirstOrDefault(d => d.IsFastestLap);
+    var pit = State.SessionFastestPitStop;
+}
 
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-zinc-100 uppercase font-sans">
-                            @(State.CurrentSession != null ? $"{State.CurrentSession.Year} {State.CurrentSession.CountryName ?? State.CurrentSession.Location} Grand Prix" : "Formula 1 Grand Prix")
-                        </h1>
-                        <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 dark:bg-zinc-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-zinc-300 uppercase">
-                            @(State.CurrentSession?.SessionName ?? "Race Session")
-                        </span>
+<header class="masthead">
+    <div class="topbar">
+        <span class="brand"><span class="brand-mark">F1</span> Live timing</span>
 
-                        <!-- Season Year Dropdown -->
-                        <select value="@State.SelectedYear" @onchange="OnYearChanged"
-                                aria-label="Select F1 Season Year"
-                                class="bg-slate-100 dark:bg-zinc-900 border border-slate-300 dark:border-slate-700 hover:border-red-500/70 text-slate-900 dark:text-zinc-100 text-xs font-mono font-bold rounded-md px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-red-500 transition-colors cursor-pointer shadow-sm">
-                            <option value="2026">2026 SEASON</option>
-                            <option value="2025">2025 SEASON</option>
-                            <option value="2024">2024 SEASON</option>
-                            <option value="2023">2023 SEASON</option>
-                        </select>
+        <div class="pickers">
+            <select value="@State.SelectedYear" @onchange="OnYearChanged" aria-label="Season">
+                <option value="2026">2026</option>
+                <option value="2025">2025</option>
+                <option value="2024">2024</option>
+                <option value="2023">2023</option>
+            </select>
 
-                        <!-- Session / Grand Prix Selector Dropdown -->
-                        @if (State.AvailableSessions.Count > 0)
-                        {
-                            <select value="@(State.SelectedSessionKey ?? State.CurrentSession?.SessionKey ?? 0)" @onchange="OnSessionChanged"
-                                    aria-label="Select Grand Prix Session"
-                                    class="bg-slate-100 dark:bg-zinc-900 border border-slate-300 dark:border-slate-700 hover:border-slate-500 text-slate-800 dark:text-zinc-200 text-xs font-mono font-semibold rounded-md px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-red-500 transition-colors cursor-pointer max-w-[210px] sm:max-w-[280px] truncate shadow-sm">
-                                @foreach (var s in State.AvailableSessions)
-                                {
-                                    <option value="@s.SessionKey">@($"{s.Year} {s.CountryName ?? s.CircuitShortName} - {s.SessionName}")</option>
-                                }
-                            </select>
-                        }
-                    </div>
-                    <div class="flex items-center space-x-2 text-xs text-slate-500 dark:text-zinc-400 mt-0.5 font-medium">
-                        <span>🚩 @(State.CurrentSession?.CircuitShortName ?? "Marina Bay") Circuit</span>
-                        <span class="text-slate-300 dark:text-zinc-600">•</span>
-                        <span>@(State.CurrentSession?.Location ?? "Singapore")</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right section: Lap/Time Counter, LIVE SYNC badge, Light/Dark Toggle & GitHub Link -->
-            <div class="flex items-center justify-between md:justify-end space-x-2 sm:space-x-2.5">
-                <div class="flex items-center space-x-3 bg-slate-100/90 dark:bg-zinc-900/90 border border-slate-200 dark:border-slate-800 px-3.5 py-1.5 rounded-lg shadow-inner">
-                    <div class="flex items-center space-x-2 border-r border-slate-300 dark:border-slate-800 pr-3">
-                        <div>
-                            <div class="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-500 leading-none">
-                                LAP
-                            </div>
-                            <div class="text-xs sm:text-sm font-mono font-black text-slate-900 dark:text-zinc-100 leading-tight">
-                                @(State.Drivers.Count > 0 ? State.Drivers.Max(d => d.TyreAgeLaps) : 71) / 71
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-500 leading-none">
-                            SESSION CLOCK
-                        </div>
-                        <div class="text-xs sm:text-sm font-mono font-black text-slate-900 dark:text-zinc-100 leading-tight">
-                            @ClockTime
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Green pulsing LIVE SYNC badge -->
-                <div class="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-400/80 dark:border-emerald-500/50 shadow-[0_0_12px_rgba(16,185,129,0.2)] dark:shadow-[0_0_15px_rgba(16,185,129,0.3)] animate-pulse flex-shrink-0"
-                     title="Live OpenF1 Telemetry Engine Connected">
-                    <span class="relative flex h-2.5 w-2.5">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 dark:bg-emerald-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600 dark:bg-emerald-500"></span>
-                    </span>
-                    <span class="font-mono text-xs font-black tracking-widest text-emerald-700 dark:text-emerald-400 uppercase">
-                        LIVE SYNC
-                    </span>
-                </div>
-
-                <!-- Light / Dark Mode Toggle Button -->
-                <button type="button" @onclick="Theme.ToggleThemeAsync"
-                        aria-label="Toggle Theme"
-                        class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900/90 dark:hover:bg-zinc-800 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-zinc-300 hover:text-amber-500 dark:hover:text-amber-400 transition-colors shadow-sm flex items-center justify-center cursor-pointer flex-shrink-0">
-                    @if (Theme.CurrentTheme == "light")
+            @if (State.AvailableSessions.Count > 0)
+            {
+                <select class="picker-session" aria-label="Session" @onchange="OnSessionChanged"
+                        value="@(State.SelectedSessionKey ?? session?.SessionKey ?? 0)">
+                    @foreach (var s in State.AvailableSessions)
                     {
-                        <span class="text-xs">🌙</span>
+                        <option value="@s.SessionKey">@($"{s.CountryName ?? s.CircuitShortName}, {s.SessionName}")</option>
                     }
-                    else
-                    {
-                        <span class="text-xs">☀️</span>
-                    }
-                </button>
-
-                <!-- GitHub Repository Link Button -->
-                <a href="https://github.com/VaYNC0DE/f1-live-tracking" target="_blank" rel="noopener noreferrer"
-                   aria-label="View source code on GitHub"
-                   class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900/90 dark:hover:bg-zinc-800 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white transition-colors shadow-sm flex items-center justify-center cursor-pointer flex-shrink-0 font-bold text-xs">
-                    GH
-                </a>
-            </div>
+                </select>
+            }
         </div>
+
+        <div class="topbar-end">
+            <span class="clock num">@ClockTime <small>UTC</small></span>
+
+            <button type="button" class="icon-button" @onclick="Theme.ToggleThemeAsync"
+                    aria-label="@(Theme.CurrentTheme == "light" ? "Switch to dark theme" : "Switch to light theme")">
+                @if (Theme.CurrentTheme == "light")
+                {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" /></svg>
+                }
+                else
+                {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" /></svg>
+                }
+            </button>
+
+            <a class="source-link" href="https://github.com/VaYNC0DE/f1-live-tracking" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+    </div>
+
+    <div class="event">
+        <div class="event-title">
+            <h1>@(session != null ? $"{session.CountryName ?? session.Location} Grand Prix" : "Formula 1 Grand Prix")</h1>
+            @if (session != null)
+            {
+                <p>@session.SessionName at @(session.CircuitShortName ?? session.Location), @session.DateStart.ToUniversalTime().ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
+            }
+        </div>
+
+        @if (leader != null)
+        {
+            <dl class="facts">
+                <div>
+                    <dt>Leader</dt>
+                    <dd>@FormatUtils.Surname(leader.FullName, leader.NameAcronym)</dd>
+                </div>
+                @if (fastest != null)
+                {
+                    <div class="fact-fastest">
+                        <dt>Fastest lap, @FormatUtils.Surname(fastest.FullName, fastest.NameAcronym)</dt>
+                        <dd class="num">@FormatUtils.FormatLapTime(State.FastestLapTime)</dd>
+                    </div>
+                }
+                @if (pit != null)
+                {
+                    <div>
+                        <dt>Fastest stop, @State.SurnameOf(pit.DriverNumber, pit.NameAcronym)</dt>
+                        <dd class="num">@pit.Duration.ToString("F2") s</dd>
+                    </div>
+                }
+                @if (State.CurrentLap.HasValue)
+                {
+                    <div>
+                        <dt>Lap</dt>
+                        <dd class="num">@State.CurrentLap</dd>
+                    </div>
+                }
+            </dl>
+        }
     </div>
 </header>
 
 @code {
-    private string ClockTime = DateTime.UtcNow.ToString("HH:mm:ss") + " UTC";
+    private string ClockTime = DateTime.UtcNow.ToString("HH:mm:ss");
     private System.Threading.Timer? _clockTimer;
 
     protected override void OnInitialized()
@@ -122,7 +104,7 @@
         State.OnChange += OnStateChanged;
         _clockTimer = new System.Threading.Timer(_ =>
         {
-            ClockTime = DateTime.UtcNow.ToString("HH:mm:ss") + " UTC";
+            ClockTime = DateTime.UtcNow.ToString("HH:mm:ss");
             InvokeAsync(StateHasChanged);
         }, null, 1000, 1000);
     }

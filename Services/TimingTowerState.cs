@@ -13,7 +13,15 @@ public class TimingTowerState
     public int SelectedYear { get; private set; } = 2026;
     public int? SelectedSessionKey { get; private set; }
     public bool IsLoading { get; private set; } = true;
-    public bool IsLive { get; private set; }
+    public int? CurrentLap { get; private set; }
+    public double? FastestLapTime { get; private set; }
+
+    // date_end is the scheduled finish, so allow an hour for red flags and overruns.
+    public bool IsLive => CurrentSession != null
+                          && DateTime.UtcNow >= CurrentSession.DateStart.ToUniversalTime()
+                          && DateTime.UtcNow <= CurrentSession.DateEnd.ToUniversalTime().AddHours(1);
+    public bool IsFinished => CurrentSession != null
+                              && DateTime.UtcNow > CurrentSession.DateEnd.ToUniversalTime().AddHours(1);
     public string? ErrorMessage { get; private set; }
     public ActiveRaceControlStatus RaceControlStatus { get; private set; } = new("GREEN", "TRACK CLEAR", "All sectors green");
     public TrackState CurrentTrackState { get; private set; } = new("DRY", null, null, null, null, false, "ENABLED", "OFF", "GREEN", "TRACK CLEAR");
@@ -43,6 +51,8 @@ public class TimingTowerState
         CockpitTelemetry = null;
         SessionFastestPitStop = null;
         PitStops = new();
+        CurrentLap = null;
+        FastestLapTime = null;
         NotifyStateChanged();
 
         AvailableSessions = await _client.GetSessionsByYearAsync(year);
@@ -68,6 +78,8 @@ public class TimingTowerState
         CockpitTelemetry = null;
         SessionFastestPitStop = null;
         PitStops = new();
+        CurrentLap = null;
+        FastestLapTime = null;
         await RefreshTowerDataAsync(true);
     }
 
@@ -77,6 +89,9 @@ public class TimingTowerState
         NotifyStateChanged();
         _ = FetchCockpitTelemetryAsync();
     }
+
+    public string SurnameOf(int driverNumber, string acronym) =>
+        FormatUtils.Surname(Drivers.FirstOrDefault(d => d.DriverNumber == driverNumber)?.FullName, acronym);
 
     private void StartPollingLoop()
     {
@@ -229,6 +244,9 @@ public class TimingTowerState
                 fastestDriverNum = lap.DriverNumber;
             }
         }
+
+        FastestLapTime = fastestDriverNum.HasValue ? fastestOverallLap : null;
+        CurrentLap = laps.Count > 0 ? laps.Max(l => l.LapNumber) : null;
 
         var list = new List<DriverTimingRow>();
 

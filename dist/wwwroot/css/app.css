@@ -1,0 +1,394 @@
+/* F1 Live Timing. Plain CSS, no build step.
+   Colour carries meaning here: team colours identify cars, the flag band shows
+   track status, purple is the session's fastest lap and green a personal best. */
+
+@font-face {
+    font-family: "Saira";
+    src: url("../fonts/saira-latin.woff2") format("woff2");
+    font-weight: 100 900;
+    font-stretch: 50% 125%;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+    font-family: "Saira";
+    src: url("../fonts/saira-latin-ext.woff2") format("woff2");
+    font-weight: 100 900;
+    font-stretch: 50% 125%;
+    font-display: swap;
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF;
+}
+
+:root {
+    --bg: #1a1f2e;
+    --surface: #252b3d;
+    --raised: #323a50;
+    --line: #394159;
+    --text: #f4f5fa;
+    --muted: #aeb6cb;
+    --red: #e10600;
+    --fastest: #cf94ff;
+    --best: #5fdc93;
+    --close: #6fd3f5;
+    --brake: #ff6b61;
+    --mid: #ffc93d;
+    --tyre-soft: #ff5a52;
+    --tyre-medium: #ffd02e;
+    --tyre-hard: #f4f5fa;
+    --tyre-inter: #4fd17f;
+    --tyre-wet: #5aa9ff;
+    --radius: 10px;
+}
+
+:root.light {
+    --bg: #e9edf5;
+    --surface: #ffffff;
+    --raised: #e3e8f2;
+    --line: #d5dbe8;
+    --text: #161b29;
+    --muted: #566079;
+    --fastest: #8321c9;
+    --best: #0b7843;
+    --close: #06708f;
+    --brake: #cf2219;
+    --mid: #e0a100;
+    --tyre-soft: #d3231a;
+    --tyre-medium: #c48a00;
+    --tyre-hard: #6b7488;
+    --tyre-inter: #14894a;
+    --tyre-wet: #1c6fd1;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body, h1, h2, p, dl, dd, ol { margin: 0; padding: 0; }
+ol { list-style: none; }
+
+body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 1rem/1.4 "Saira", "Segoe UI", system-ui, sans-serif;
+    font-stretch: 92%;
+    -webkit-text-size-adjust: 100%;
+}
+
+h1, h2 { font-stretch: 75%; line-height: 1.05; text-wrap: balance; }
+h1:focus { outline: none; } /* focused by the router on navigation, not by the reader */
+
+button, select { font: inherit; font-stretch: inherit; color: inherit; }
+abbr { text-decoration: none; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--close); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+select {
+    appearance: none;
+    min-height: 2.5rem;
+    max-width: 100%;
+    padding: 0 2.25rem 0 0.875rem;
+    border: 0;
+    border-radius: 6px;
+    background-color: var(--surface);
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+    background-position: right 1.1rem center, right 0.8rem center;
+    background-size: 0.32rem 0.32rem;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+select:hover { background-color: var(--raised); }
+option { background: var(--surface); color: var(--text); }
+
+/* Masthead */
+
+.masthead, .page {
+    width: min(100% - 3rem, 84rem);
+    margin-inline: auto;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding-block: 1rem;
+}
+.brand { display: flex; align-items: center; gap: 0.625rem; font-weight: 600; white-space: nowrap; }
+.brand-mark {
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    background: var(--red);
+    color: #fff;
+    font-weight: 800;
+    font-stretch: 110%;
+}
+.pickers { display: flex; gap: 0.5rem; min-width: 0; }
+.picker-session { width: 19rem; min-width: 0; flex-shrink: 1; }
+.pickers select:first-child { flex-shrink: 0; }
+.topbar-end { display: flex; flex-shrink: 0; align-items: center; gap: 1rem; margin-left: auto; }
+.clock small { color: var(--muted); font-size: 0.8125rem; }
+.source-link { text-underline-offset: 0.25em; text-decoration-color: var(--muted); }
+.source-link:hover { text-decoration-color: currentColor; }
+
+.icon-button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: var(--surface);
+    cursor: pointer;
+}
+.icon-button:hover { background: var(--raised); }
+.icon-button svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.event {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+    padding-block: 2rem 1.75rem;
+}
+.event h1 { font-size: clamp(2.25rem, 1.4rem + 2.6vw, 3.75rem); font-weight: 750; }
+.event-title p { margin-top: 0.5rem; color: var(--muted); font-size: 1.0625rem; }
+
+.facts { display: flex; flex-wrap: wrap; gap: 1rem 2.25rem; }
+.facts dt { color: var(--muted); font-size: 0.875rem; }
+.facts dd { font-size: 1.5rem; font-weight: 650; font-stretch: 80%; line-height: 1.2; }
+.fact-fastest dd { color: var(--fastest); }
+
+/* Flag band: the single place that shows track status */
+
+.flag {
+    --flag: var(--surface);
+    --flag-ink: var(--text);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding: 0.875rem 1.25rem;
+    border-radius: var(--radius);
+    background: var(--flag);
+    color: var(--flag-ink);
+}
+.flag-green { --flag: #2fc672; --flag-ink: #0a1f13; }
+.flag-yellow { --flag: #ffd21f; --flag-ink: #231c00; }
+.flag-red { --flag: #d30f16; --flag-ink: #ffffff; }
+.flag-finished {
+    padding-left: 5.25rem;
+    position: relative;
+    overflow: hidden;
+}
+.flag-finished::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4rem;
+    background: conic-gradient(#10131a 25%, #fff 0 50%, #10131a 0 75%, #fff 0) 0 0 / 1rem 1rem;
+}
+.flag-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.875rem; }
+.flag-status strong { font-size: 1.375rem; font-weight: 700; font-stretch: 80%; }
+
+.conditions { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
+.conditions div { display: flex; gap: 0.4rem; }
+.conditions dd { font-weight: 650; }
+
+/* Board */
+
+.page { padding-bottom: 4rem; }
+.board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 23rem;
+    gap: 1.5rem;
+    align-items: start;
+    margin-top: 1.5rem;
+}
+.side { display: grid; gap: 1.5rem; position: sticky; top: 1.5rem; }
+.empty { padding: 2.5rem 1.5rem; color: var(--muted); }
+
+.is-fastest { color: var(--fastest); font-weight: 650; }
+.is-best { color: var(--best); font-weight: 600; }
+.is-close { color: var(--close); font-weight: 600; }
+
+/* Timing tower */
+
+.tower { border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.tower table { width: 100%; border-collapse: collapse; }
+.tower th {
+    padding: 0.875rem 0.75rem 0.625rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: right;
+}
+.tower td { height: 2.625rem; padding: 0 0.75rem; border-top: 1px solid var(--line); text-align: right; }
+.tower th:last-child, .tower td:last-child { padding-right: 1.25rem; }
+.tower .col-driver { text-align: left; }
+.tower .col-tyre { text-align: left; white-space: nowrap; }
+.tower .col-pos { width: 3.5rem; padding-inline: 0; text-align: center; }
+
+.tower tbody tr { cursor: pointer; }
+.tower tbody tr:hover { background: var(--raised); }
+.tower tbody tr.is-selected { background: color-mix(in srgb, var(--team) 26%, var(--surface)); }
+
+/* The position sits on the team colour, so the column reads as a strip of liveries */
+.tower td.col-pos { height: 1px; }
+.pos {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    min-height: 2.625rem;
+    background: var(--team);
+    color: var(--team-ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+.col-driver button { padding: 0; border: 0; background: none; font-size: 1.125rem; font-weight: 650; cursor: pointer; }
+.name-short { display: none; }
+.team { margin-left: 0.625rem; color: var(--muted); font-size: 0.9375rem; }
+.is-selected .team { color: var(--text); }
+
+.tyre {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2.5px solid var(--compound, var(--muted));
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1;
+}
+.tyre-soft { --compound: var(--tyre-soft); }
+.tyre-medium { --compound: var(--tyre-medium); }
+.tyre-hard { --compound: var(--tyre-hard); }
+.tyre-intermediate { --compound: var(--tyre-inter); }
+.tyre-wet { --compound: var(--tyre-wet); }
+.tyre, .tyre-age { vertical-align: middle; }
+.tyre-age { margin-left: 0.375rem; }
+
+.key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.875rem;
+}
+.key .tyre { width: 1.25rem; height: 1.25rem; border-width: 2px; font-size: 0.6875rem; }
+
+/* Selected car */
+
+.car { border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.car-driver {
+    position: relative;
+    padding: 1.25rem;
+    background: var(--team);
+    color: var(--team-ink);
+}
+.car-driver h2 { max-width: 11rem; font-size: 2rem; font-weight: 750; }
+.car-driver p { margin-top: 0.375rem; font-weight: 500; }
+.car-driver select {
+    margin-top: 1rem;
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.car-driver :focus-visible { outline-color: currentColor; }
+.car-number {
+    position: absolute;
+    top: 0.75rem;
+    right: 1.25rem;
+    font-size: 6rem;
+    font-weight: 800;
+    font-stretch: 65%;
+    line-height: 0.9;
+}
+
+.car-data { display: grid; gap: 1rem; padding: 1.25rem; }
+.readouts { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); }
+.readouts b { color: var(--text); font-size: 3.5rem; font-weight: 700; font-stretch: 75%; line-height: 0.9; }
+
+.revs { display: flex; align-items: center; gap: 0.875rem; }
+.rev-lights { display: flex; flex: 1; gap: 3px; }
+.rev-lights i { flex: 1; height: 0.875rem; border-radius: 2px; background: var(--raised); }
+.rev-lights .on { background: var(--best); }
+.rev-lights .mid { background: var(--mid); }
+.rev-lights .high { background: var(--brake); }
+
+.pedal { display: grid; grid-template-columns: 4.25rem 1fr 3rem; align-items: center; gap: 0.75rem; }
+.pedal .num { text-align: right; font-weight: 600; }
+.pedal-track { height: 0.625rem; border-radius: 5px; background: var(--raised); overflow: hidden; }
+.pedal-track div { height: 100%; background: var(--best); transition: width 0.25s ease-out; }
+.pedal-brake .pedal-track div { background: var(--brake); }
+.car-foot { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.875rem; }
+
+/* Pit stops */
+
+.pits { padding: 1.25rem; border-radius: var(--radius); background: var(--surface); }
+.pits header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.5rem; }
+.pits h2 { font-size: 1.375rem; font-weight: 700; }
+.pits header span, .pit-lap { color: var(--muted); font-size: 0.875rem; }
+.pits li { display: flex; align-items: center; gap: 0.625rem; min-height: 2.25rem; }
+.pits .empty { padding: 0.5rem 0; }
+.swatch { width: 0.75rem; height: 1.25rem; border-radius: 2px; background: var(--team); }
+.pit-name { font-weight: 600; }
+.pit-time { margin-left: auto; font-weight: 600; }
+.pits li:first-child .pit-time { font-size: 1.375rem; font-weight: 700; }
+
+/* Loading, not found, unhandled error */
+
+.message-page { display: grid; place-content: center; justify-items: center; gap: 1rem; min-height: 100vh; padding: 1.5rem; text-align: center; }
+.message-page .brand-mark { font-size: 1.75rem; }
+.button { padding: 0.625rem 1.25rem; border-radius: 6px; background: var(--red); color: #fff; font-weight: 600; text-decoration: none; }
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    inset: auto 0 0;
+    padding: 0.875rem 1.5rem;
+    background: #d30f16;
+    color: #fff;
+}
+#blazor-error-ui .dismiss { float: right; border: 0; background: none; text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 66rem) {
+    .board { grid-template-columns: minmax(0, 1fr); }
+    .side { position: static; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; }
+}
+
+@media (max-width: 44rem) {
+    .masthead, .page { width: calc(100% - 2rem); }
+    .topbar { flex-wrap: wrap; gap: 0.75rem; }
+    .pickers { order: 1; width: 100%; }
+    .picker-session { flex: 1; width: 0; }
+    .event { padding-block: 1rem 1.25rem; }
+    .facts { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 0.75rem 1.5rem; }
+    .facts dd { font-size: 1.375rem; }
+
+    .flag-finished { padding-left: 2.75rem; }
+    .flag-finished::before { width: 1.5rem; background-size: 0.75rem 0.75rem; }
+
+    .tower { font-stretch: 75%; }
+    .tower th:not(.col-pos), .tower td:not(.col-pos) { padding-inline: 0.375rem; }
+    .tower tr > :last-child:last-child { padding-right: 0.75rem; }
+    .tower .col-pos { width: 2.25rem; }
+    .tower tr > .col-driver.col-driver { padding-left: 0.625rem; }
+    .tower .col-stops, .team, .name-long { display: none; }
+    .name-short { display: inline; }
+}
+
+@media (max-width: 22.4rem) {
+    .tyre-age { display: none; }
+    .tower th:not(.col-pos), .tower td:not(.col-pos) { padding-inline: 0.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pedal-track div { transition: none; }
+}
